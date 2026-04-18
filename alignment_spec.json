@@ -1,0 +1,81 @@
+{
+  "dataset": "otmm_symbolic_phrase_dataset v1.0 (Karaosmanoglu et al., FMA 2014)",
+  "source_file_format": "SymbTr-txt (tab-separated), one file per score per expert",
+  "reference": "Karaosmanoglu, M. K., Bozkurt, B., Holzapfel, A., & Disiacik, N. D. (2014). A symbolic dataset of Turkish makam music phrases. Folk Music Analysis Workshop (FMA), Istanbul.",
+  "extraction": {
+    "note_rows": "Kod in {8, 9, 10}",
+    "phrase_boundary_rows": "Kod == 53",
+    "modulation_rows": "Kod == 54 (label read from Soz1 column)",
+    "convention": "A Kod==53 row ends the phrase. The phrase spans notes since the previous Kod==53 (or file start), up to and including the last note row before this boundary."
+  },
+  "schema": {
+    "expertN.csv": [
+      {
+        "name": "score_name",
+        "type": "string",
+        "description": "SymbTr stem: makam--form--usul--title--composer"
+      },
+      {
+        "name": "mbid",
+        "type": "string",
+        "description": "MusicBrainz ID from symbtr_mbid.csv; blank if unmapped"
+      },
+      {
+        "name": "phrase_index",
+        "type": "integer",
+        "description": "1-based position of the phrase within this score"
+      },
+      {
+        "name": "start_note_sira",
+        "type": "integer",
+        "description": "Sıra of the first note of the phrase"
+      },
+      {
+        "name": "end_note_sira",
+        "type": "integer",
+        "description": "Sıra of the last note of the phrase"
+      },
+      {
+        "name": "boundary_marker_sira",
+        "type": "integer",
+        "description": "Sıra of the Kod==53 row that closed this phrase; equals end_note_sira when no closing marker is present"
+      },
+      {
+        "name": "n_notes",
+        "type": "integer",
+        "description": "Count of note rows (Kod in {8,9,10}) in the phrase"
+      },
+      {
+        "name": "modulations",
+        "type": "string",
+        "description": "Semicolon-separated Kod==54 labels that occurred inside this phrase (e.g. 'hicaz@la4')"
+      }
+    ],
+    "file_manifest.csv_key": "score_name"
+  },
+  "alignment": {
+    "join_key": "score_name",
+    "within_score_alignment": "end_note_sira (the conventional phrase endpoint)",
+    "procedures": {
+      "strict_agreement": "Inner-join experts on (score_name, end_note_sira). Matching rows / each expert's rows = precision and recall.",
+      "tolerant_agreement": "For expert A's boundary at b, match expert B's boundary b' if |b - b'| <= w, w ∈ {1,2,3}. Compute per-score F1 then mean across scores.",
+      "per_note_binary": "Build a binary vector over Sıra for each expert (1 = boundary endpoint, 0 otherwise), then Cohen's kappa (pairwise) or Fleiss' kappa (three experts) on the shared scores."
+    },
+    "recommended_shared_subset": "Filter file_manifest.csv to n_experts_with_annotation == 3 before computing any three-way agreement metric."
+  },
+  "coverage": {
+    "n_scores_seen": 488,
+    "total_phrases": {
+      "expert1": 20724,
+      "expert2": 4632,
+      "expert3": 7015
+    },
+    "grand_total_phrases": 32371,
+    "scores_with_all_three_experts": 5,
+    "scores_with_only_expert1": 93
+  },
+  "notes": [
+    "All Sıra values index rows within each expert's own SymbTr-txt file for that score. Sıra numbering is consistent across experts for the same score (the underlying score is identical; only Kod==53 marker placements differ), so joining on Sıra across experts is meaningful.",
+    "Paper-era totals (31,362 phrases across 480 scores) differ slightly from v1.0 release totals because UTF-8 reencoding and duplicate removal changed the file set between the original and v1.0."
+  ]
+}
